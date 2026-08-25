@@ -1,4 +1,4 @@
-# dsh-balance-lite
+# dsh-piggy-bank
 
 DeepSeek Harness (DSH) Web 插件：一个**可拖动的悬浮存钱罐**，中间显示 **DeepSeek 官方账户余额**；对话期间每隔 N 秒自动查询一次余额，余额下降时在存钱罐上方弹出 **-¥xx.xx** 的扣减动画（淡入淡出，显示 5 秒）。
 
@@ -26,7 +26,7 @@ node scripts/install.mjs
 脚本会自动：
 
 1. 找到 dsh profile（默认 `web`，可用 `--profile <name>` 指定）；
-2. 把插件复制到 `~/.dsh/profiles/<profile>/plugins/dsh-balance-lite`；
+2. 把插件复制到 `~/.dsh/profiles/<profile>/plugins/dsh-piggy-bank`；
 3. 在 `~/.dsh/profiles/<profile>/package.json` 中登记依赖和 bundle；
 4. 在 profile 目录里执行 `pnpm install`。
 
@@ -42,7 +42,7 @@ node scripts/install.mjs --no-install        # 只复制/登记，不运行 pnpm
 把仓库发布到 npm 或 GitHub 后，也可以直接使用 DSH 自带命令安装：
 
 ```bash
-dsh plugin --profile web add dsh-balance-lite
+dsh plugin --profile web add dsh-piggy-bank
 ```
 
 ## 前置条件
@@ -55,7 +55,7 @@ dsh plugin --profile web add dsh-balance-lite
 
 | 文件 | 作用 |
 | --- | --- |
-| `lib/index.js` | host 端：注册 `/dsh-balance-lite/status` 路由；监听 `turn/end`；注册本插件设置命名空间 `dsh-balance-lite`。 |
+| `lib/index.js` | host 端：注册 `/dsh-piggy-bank/status` 路由；监听 `turn/end`；注册本插件设置命名空间 `dsh-piggy-bank`。 |
 | `lib/client.js` | client 端：悬浮存钱罐 + 扣减动画；插件配置卡片；对话期间定时查询。 |
 | `scripts/install.mjs` | 跨平台一键安装脚本。 |
 | `cordis.patch.yml` | 把插件行插入 DSH host 组合。 |

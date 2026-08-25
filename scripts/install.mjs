@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// dsh-balance-lite one-command installer.
+// dsh-piggy-bank one-command installer.
 //
 // Cross-platform (Windows / macOS / Linux). It:
 //   1. locates the dsh profile (default: web)
-//   2. copies this plugin into <profile>/plugins/dsh-balance-lite
+//   2. copies this plugin into <profile>/plugins/dsh-piggy-bank
 //   3. registers it in <profile>/package.json (file: dependency + profile bundle)
 //   4. optionally runs `pnpm install` in the profile directory
 //
@@ -29,16 +29,17 @@ const profile = argValue('--profile', 'DSH_PROFILE');
 const install = !process.argv.includes('--no-install');
 const dshHome = process.env.DSH_HOME ? path.resolve(process.env.DSH_HOME) : path.join(os.homedir(), '.dsh');
 const profileDir = path.join(dshHome, 'profiles', profile);
-const pluginName = 'dsh-balance-lite';
+const pluginName = 'dsh-piggy-bank';
+const oldName = 'dsh-balance-lite';
 const pluginDir = path.join(profileDir, 'plugins', pluginName);
 const manifestPath = path.join(profileDir, 'package.json');
 
-console.log('[dsh-balance-lite] profile: ' + profile);
-console.log('[dsh-balance-lite] dsh home: ' + dshHome);
-console.log('[dsh-balance-lite] profile dir: ' + profileDir);
+console.log('[dsh-piggy-bank] profile: ' + profile);
+console.log('[dsh-piggy-bank] dsh home: ' + dshHome);
+console.log('[dsh-piggy-bank] profile dir: ' + profileDir);
 
 if (!fs.existsSync(profileDir)) {
-  console.error('[dsh-balance-lite] profile directory does not exist: ' + profileDir);
+  console.error('[dsh-piggy-bank] profile directory does not exist: ' + profileDir);
   console.error('Create it first, e.g.:  dsh --profile ' + profile + ' --help');
   process.exit(1);
 }
@@ -54,24 +55,35 @@ const filterPlugin = (src) => {
   return true;
 };
 fs.cpSync(REPO_ROOT, pluginDir, { recursive: true, force: true, filter: filterPlugin });
-console.log('[dsh-balance-lite] copied plugin to: ' + pluginDir);
+console.log('[dsh-piggy-bank] copied plugin to: ' + pluginDir);
+
+// Remove the previous plugin name so the profile never carries both.
+const oldPluginDir = path.join(profileDir, 'plugins', oldName);
+const oldNodeModulesDir = path.join(profileDir, 'node_modules', oldName);
+for (const dir of [oldPluginDir, oldNodeModulesDir]) {
+  if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
+}
+if (oldName !== pluginName) console.log('[dsh-piggy-bank] removed old plugin dirs for ' + oldName);
 
 // 2. Register the plugin in the profile manifest.
 let manifest;
 try {
   manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
 } catch (error) {
-  console.error('[dsh-balance-lite] failed to read ' + manifestPath + ': ' + error.message);
+  console.error('[dsh-piggy-bank] failed to read ' + manifestPath + ': ' + error.message);
   process.exit(1);
 }
 manifest.dependencies ||= {};
 manifest.dependencies[pluginName] = 'file:./plugins/' + pluginName;
+if (manifest.dependencies[oldName] !== undefined) delete manifest.dependencies[oldName];
 
 const bundles = (manifest.dsh && manifest.dsh.profile && manifest.dsh.profile.bundles) || [];
 if (!Array.isArray(bundles)) {
-  console.error('[dsh-balance-lite] dsh.profile.bundles must be an array.');
+  console.error('[dsh-piggy-bank] dsh.profile.bundles must be an array.');
   process.exit(1);
 }
+const oldBundleIndex = bundles.indexOf(oldName);
+if (oldBundleIndex !== -1) bundles.splice(oldBundleIndex, 1);
 if (!bundles.includes(pluginName)) {
   bundles.push(pluginName);
   manifest.dsh = manifest.dsh || {};
@@ -79,23 +91,23 @@ if (!bundles.includes(pluginName)) {
   manifest.dsh.profile.bundles = bundles;
 }
 fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
-console.log('[dsh-balance-lite] registered "' + pluginName + '" in ' + manifestPath);
+console.log('[dsh-piggy-bank] registered "' + pluginName + '" in ' + manifestPath);
 
 // 3. Install package dependencies (pnpm) so file: deps and peer deps are linked.
 if (install) {
-  console.log('[dsh-balance-lite] running pnpm install in ' + profileDir + ' ...');
+  console.log('[dsh-piggy-bank] running pnpm install in ' + profileDir + ' ...');
   const res = spawnSync('pnpm', ['install'], {
     cwd: profileDir,
     stdio: 'inherit',
     shell: process.platform === 'win32',
   });
   if (res.status !== 0) {
-    console.error('[dsh-balance-lite] pnpm install exited with code ' + res.status + '.');
+    console.error('[dsh-piggy-bank] pnpm install exited with code ' + res.status + '.');
     process.exit(res.status || 1);
   }
-  console.log('[dsh-balance-lite] pnpm install done.');
+  console.log('[dsh-piggy-bank] pnpm install done.');
 } else {
-  console.log('[dsh-balance-lite] skipped pnpm install (--no-install).');
+  console.log('[dsh-piggy-bank] skipped pnpm install (--no-install).');
 }
 
 // The host resolves the bundle from the profile's node_modules, so keep that
@@ -104,7 +116,7 @@ const nodeModulesPluginDir = path.join(profileDir, 'node_modules', pluginName);
 if (fs.existsSync(nodeModulesPluginDir)) {
   if (fs.lstatSync(nodeModulesPluginDir).isSymbolicLink()) fs.unlinkSync(nodeModulesPluginDir);
   fs.cpSync(REPO_ROOT, nodeModulesPluginDir, { recursive: true, force: true, filter: filterPlugin });
-  console.log('[dsh-balance-lite] synced plugin in node_modules: ' + nodeModulesPluginDir);
+  console.log('[dsh-piggy-bank] synced plugin in node_modules: ' + nodeModulesPluginDir);
 }
 
 console.log('');

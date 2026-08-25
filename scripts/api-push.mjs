@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// dsh-balance-lite API commit & push.
+// dsh-piggy-bank API commit & push.
 //
 // Uses the GitHub REST "Git Data API" (blobs -> tree -> commit -> ref) to
 // create a commit on the remote branch from the current working-tree changes,
@@ -59,7 +59,7 @@ async function api(token, method, url, body) {
   const headers = {
     'Authorization': 'Bearer ' + token,
     'Accept': 'application/vnd.github+json',
-    'User-Agent': 'dsh-balance-lite-api-push',
+    'User-Agent': 'dsh-piggy-bank-api-push',
   };
   if (body) headers['Content-Type'] = 'application/json';
   const res = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined });
@@ -80,7 +80,7 @@ async function main() {
   const origin = run('git', ['config', '--get', 'remote.origin.url']);
   const { owner, repo } = parseOrigin(origin);
   const branch = argValue('--branch', 'main');
-  const message = argValue('--message', 'chore: update dsh-balance-lite');
+  const message = argValue('--message', 'chore: update dsh-piggy-bank');
   const base = 'https://api.github.com/repos/' + owner + '/' + repo;
 
   const ref = await api(token, 'GET', base + '/git/refs/heads/' + branch);

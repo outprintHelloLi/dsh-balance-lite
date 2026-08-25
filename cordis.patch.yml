@@ -1,8 +1,8 @@
-# dsh-balance-lite bundle patch
+# dsh-piggy-bank bundle patch
 #
-# Installed as a local plugin (file:./plugins/dsh-balance-lite) and mounted via
+# Installed as a local plugin (file:./plugins/dsh-piggy-bank) and mounted via
 # dsh.profile.bundles. This patch inserts the plugin row into the host
 # composition; the client half is loaded by the web shell at boot.
 - insert:
-    - id: dsh-balance-lite
-      name: 'dsh-balance-lite'
+    - id: dsh-piggy-bank
+      name: 'dsh-piggy-bank'

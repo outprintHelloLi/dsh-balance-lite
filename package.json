@@ -1,11 +1,11 @@
 {
-  "name": "dsh-balance-lite",
+  "name": "dsh-piggy-bank",
   "version": "1.1.0",
   "description": "DSH web plugin: a draggable floating piggy-bank balance badge for the official DeepSeek API account balance, with per-conversation polling and a balance-deduction animation.",
   "type": "module",
   "main": "lib/index.js",
   "bin": {
-    "dsh-balance-lite-install": "./scripts/install.mjs"
+    "dsh-piggy-bank-install": "./scripts/install.mjs"
   },
   "scripts": {
     "setup": "node scripts/install.mjs"
