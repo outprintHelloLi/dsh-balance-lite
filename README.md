@@ -1,48 +1,48 @@
 # dsh-balance-lite
 
-DeepSeek Harness (DSH) Web 插件：在对话输入框下方显示 **DeepSeek 官方账户余额**。
+DeepSeek Harness (DSH) Web 插件：一个**可拖动的悬浮存钱罐**，中间显示 **DeepSeek 官方账户余额**；对话期间每隔 N 秒自动查询一次余额，余额下降时在存钱罐上方弹出 **-¥xx.xx** 的扣减动画（淡入淡出，显示 5 秒）。
 
 - **数据来源**：DeepSeek 官方接口 `GET https://api.deepseek.com/user/balance`（唯一官方余额接口）。
-- **查询时机**：页面首次打开时查一次；每次对话回合结束（`turn/end`）再查一次。
-- **无缓存**：每次调用都实时请求官方接口，不设有效期缓存。
-- **显示内容**：`is_available` + `balance_infos`（`currency` / `total_balance` / `granted_balance` / `topped_up_balance`）。
+- **展示**：悬浮卡通存钱罐图标，可拖动位置，存钱罐中间实时显示余额。
+- **自动刷新**：页面打开时立即查询；对话期间按设置间隔（默认 30 秒）查询；每次对话回合结束（`turn/end`）也会额外查询一次。
+- **扣减动画**：余额比上次查询减少时，在存钱罐上方显示负差额，淡入淡出共 5 秒。
+- **设置界面**：在 DSH 的 **设置** 侧边栏出现本插件的「存钱罐」菜单，可设置「对话期间查询间隔（秒）」（5–600）。
+- **无用量记账**：DeepSeek 开放平台没有公开的 token 用量 / 费用 / 账单接口，因此本插件只展示官方余额，不做本地用量累计或费用估算。
 
-> 说明：DeepSeek 开放平台 **没有** 公开 API 提供「当日 token 用量 / 费用 / 账单」查询（这些只在网页控制台里看）。因此本插件**只展示官方余额**，不做本地用量累计或费用估算。
+## 一键安装（Windows / macOS / Linux 通用）
 
-## 安装
-
-### 方式一：本地 file: 依赖（推荐，开发用）
-
-把本目录放到你的 web profile 插件目录，例如 `~/.dsh/profiles/web/plugins/dsh-balance-lite`，然后改 `~/.dsh/profiles/web/package.json`：
-
-```json
-{
-  "dependencies": {
-    "dsh-balance-lite": "file:./plugins/dsh-balance-lite"
-  },
-  "dsh": {
-    "profile": {
-      "bundles": ["@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app", "dsh-balance-lite"]
-    }
-  }
-}
-```
-
-然后安装：
+本插件是纯 Node.js 实现的 DSH 插件，三个平台只需同一个命令。
 
 ```bash
-cd ~/.dsh/profiles/web
-pnpm install
+node scripts/install.mjs
 ```
 
-重启 `dsh web` 并硬刷新页面（Ctrl+Shift+R）。
+三个平台也可以使用各自的快捷脚本：
 
-### 方式二：npm / GitHub 安装
+- **Windows（CMD）**：`scripts\install.cmd`
+- **Windows（PowerShell）**：`scripts\install.ps1`
+- **macOS / Linux**：`./scripts/install.sh`
 
-发布到 npm 后执行：`dsh plugin --profile web add dsh-balance-lite`，或用 GitHub 依赖：
+脚本会自动：
 
-```json
-"dsh-balance-lite": "github:你的账号/dsh-balance-lite"
+1. 找到 dsh profile（默认 `web`，可用 `--profile <name>` 指定）；
+2. 把插件复制到 `~/.dsh/profiles/<profile>/plugins/dsh-balance-lite`；
+3. 在 `~/.dsh/profiles/<profile>/package.json` 中登记依赖和 bundle；
+4. 在 profile 目录里执行 `pnpm install`。
+
+完成后再重启 `dsh web` 并硬刷新页面（Windows: `Ctrl+Shift+R`；macOS: `Cmd+Shift+R`）。
+
+可选项：
+
+```bash
+node scripts/install.mjs --profile headless   # 安装到其它 profile
+node scripts/install.mjs --no-install        # 只复制/登记，不运行 pnpm install
+```
+
+把仓库发布到 npm 或 GitHub 后，也可以直接使用 DSH 自带命令安装：
+
+```bash
+dsh plugin --profile web add dsh-balance-lite
 ```
 
 ## 前置条件
@@ -55,15 +55,17 @@ pnpm install
 
 | 文件 | 作用 |
 | --- | --- |
-| `lib/index.js` | host 端：注册 `/dsh-balance-lite/status` 路由；监听 `session/event` 的 `turn/end` 在每次对话结束后查询余额。 |
-| `lib/client.js` | client 端：挂载到 `conversation.composer.dock`，展示余额；首次加载/切换/聚焦/点击时刷新。 |
+| `lib/index.js` | host 端：注册 `/dsh-balance-lite/status` 路由；监听 `turn/end`；注册本插件设置命名空间 `dsh-balance-lite`。 |
+| `lib/client.js` | client 端：悬浮存钱罐 + 扣减动画；插件配置卡片；对话期间定时查询。 |
+| `scripts/install.mjs` | 跨平台一键安装脚本。 |
 | `cordis.patch.yml` | 把插件行插入 DSH host 组合。 |
 
 ## 设计说明
 
 - **不写 token 台账**、不做费用估算（官方无对应接口）。
-- 客户端**无轮询**（不像之前插件那样每 2 秒 setInterval），避免页面卡死；只在挂载、切换会话、标签页获得焦点/可见、手动点击时拉取一次。
+- 客户端只在页面可见时轮询，避免不可见时对官方接口的无谓请求。
 - host 端 HTTP 路由仅允许 loopback 同源访问，拒绝跨域请求。
+- 查询间隔通过 DSH 设置持久化（用户 `settings` 文档），不需要改代码。
 
 ## License
 

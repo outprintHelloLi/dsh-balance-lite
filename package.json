@@ -1,9 +1,15 @@
 {
   "name": "dsh-balance-lite",
-  "version": "1.0.0",
-  "description": "DSH web plugin: show the official DeepSeek API account balance (queried on page load and after each conversation turn, no cache).",
+  "version": "1.1.0",
+  "description": "DSH web plugin: a draggable floating piggy-bank balance badge for the official DeepSeek API account balance, with per-conversation polling and a balance-deduction animation.",
   "type": "module",
   "main": "lib/index.js",
+  "bin": {
+    "dsh-balance-lite-install": "./scripts/install.mjs"
+  },
+  "scripts": {
+    "setup": "node scripts/install.mjs"
+  },
   "exports": {
     ".": "./lib/index.js",
     "./client": "./lib/client.js",
@@ -19,14 +25,16 @@
     "client": {
       "inject": [
         "@deepseek-ai/dsh-client-runtime",
-        "@deepseek-ai/dsh-client-ui-slots"
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-settings"
       ],
       "platform": "web"
     }
   },
   "files": [
     "lib",
-    "cordis.patch.yml"
+    "cordis.patch.yml",
+    "scripts"
   ],
   "license": "MIT"
 }
